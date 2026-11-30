@@ -1,0 +1,170 @@
+{
+  "best_path": "/home/daniel/code/2025-phd-daniel-guerrero/models/bev/modelo_resnet18_local_canonical_waypoints_bev_best.pth",
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.1808,
+      "val_loss": 0.19578,
+      "ade_m": 0.6703,
+      "lat_6m": 0.2653,
+      "lat_10m": 0.542,
+      "fde_20m": 1.4324,
+      "lr": 0.0002472793762913588,
+      "best": true
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.12525,
+      "val_loss": 0.1735,
+      "ade_m": 0.6154,
+      "lat_6m": 0.2225,
+      "lat_10m": 0.4868,
+      "fde_20m": 1.3176,
+      "lr": 0.00023923640947650374,
+      "best": true
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.10136,
+      "val_loss": 0.17448,
+      "ade_m": 0.6088,
+      "lat_6m": 0.2178,
+      "lat_10m": 0.4745,
+      "fde_20m": 1.3214,
+      "lr": 0.0002262226157996809,
+      "best": false
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.08645,
+      "val_loss": 0.1673,
+      "ade_m": 0.5861,
+      "lat_6m": 0.2263,
+      "lat_10m": 0.4709,
+      "fde_20m": 1.2397,
+      "lr": 0.0002088067604916778,
+      "best": true
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.07376,
+      "val_loss": 0.16582,
+      "ade_m": 0.5875,
+      "lat_6m": 0.2142,
+      "lat_10m": 0.4655,
+      "fde_20m": 1.2574,
+      "lr": 0.00018774999999999996,
+      "best": true
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.06398,
+      "val_loss": 0.16605,
+      "ade_m": 0.5894,
+      "lat_6m": 0.2132,
+      "lat_10m": 0.4647,
+      "fde_20m": 1.2642,
+      "lr": 0.00016397261579968094,
+      "best": false
+    },
+    {
+      "epoch": 7,
+      "train_loss": 0.05445,
+      "val_loss": 0.167,
+      "ade_m": 0.5872,
+      "lat_6m": 0.2182,
+      "lat_10m": 0.4668,
+      "fde_20m": 1.2542,
+      "lr": 0.00013851379367682285,
+      "best": false
+    },
+    {
+      "epoch": 8,
+      "train_loss": 0.04764,
+      "val_loss": 0.15738,
+      "ade_m": 0.5602,
+      "lat_6m": 0.202,
+      "lat_10m": 0.4396,
+      "fde_20m": 1.21,
+      "lr": 0.00011248620632317716,
+      "best": true
+    },
+    {
+      "epoch": 9,
+      "train_loss": 0.04159,
+      "val_loss": 0.16973,
+      "ade_m": 0.5973,
+      "lat_6m": 0.2162,
+      "lat_10m": 0.4696,
+      "fde_20m": 1.2915,
+      "lr": 8.702738420031905e-05,
+      "best": false
+    },
+    {
+      "epoch": 10,
+      "train_loss": 0.03591,
+      "val_loss": 0.15672,
+      "ade_m": 0.5589,
+      "lat_6m": 0.2025,
+      "lat_10m": 0.4415,
+      "fde_20m": 1.2044,
+      "lr": 6.325000000000002e-05,
+      "best": true
+    },
+    {
+      "epoch": 11,
+      "train_loss": 0.03184,
+      "val_loss": 0.15676,
+      "ade_m": 0.556,
+      "lat_6m": 0.1975,
+      "lat_10m": 0.436,
+      "fde_20m": 1.204,
+      "lr": 4.219323950832218e-05,
+      "best": false
+    },
+    {
+      "epoch": 12,
+      "train_loss": 0.02802,
+      "val_loss": 0.15777,
+      "ade_m": 0.5629,
+      "lat_6m": 0.2045,
+      "lat_10m": 0.4458,
+      "fde_20m": 1.2105,
+      "lr": 2.477738420031905e-05,
+      "best": false
+    },
+    {
+      "epoch": 13,
+      "train_loss": 0.02521,
+      "val_loss": 0.1587,
+      "ade_m": 0.5641,
+      "lat_6m": 0.2006,
+      "lat_10m": 0.4436,
+      "fde_20m": 1.2194,
+      "lr": 1.1763590523496177e-05,
+      "best": false
+    },
+    {
+      "epoch": 14,
+      "train_loss": 0.02346,
+      "val_loss": 0.15683,
+      "ade_m": 0.5573,
+      "lat_6m": 0.2012,
+      "lat_10m": 0.4409,
+      "fde_20m": 1.198,
+      "lr": 3.7206237086411917e-06,
+      "best": false
+    },
+    {
+      "epoch": 15,
+      "train_loss": 0.02244,
+      "val_loss": 0.15642,
+      "ade_m": 0.5561,
+      "lat_6m": 0.2011,
+      "lat_10m": 0.4406,
+      "fde_20m": 1.1949,
+      "lr": 1e-06,
+      "best": true
+    }
+  ]
+}

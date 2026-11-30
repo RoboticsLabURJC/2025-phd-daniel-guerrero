@@ -179,18 +179,41 @@ def ego_xy_to_canonical_bev_px(
 WP_COLS = [f"wpa{k}_{axis}" for k in range(1, 11) for axis in ("x", "y")]
 
 
+def split_by_segment_stratified(df: pd.DataFrame, val_ratio: float = 0.15, seed: int = 42):
+    """Divide en Train/Val por segmentos continuos dentro de cada sesión (Town01..04) sin data leakage."""
+    rng = np.random.default_rng(seed)
+    train_parts = []
+    val_parts = []
+    for _session, g in df.groupby("session", sort=False):
+        seg_counts = g.groupby("segment", sort=False).size()
+        segments = seg_counts.index.to_numpy().copy()
+        rng.shuffle(segments)
+        target_val_rows = int(round(len(g) * val_ratio))
+        val_segs = set()
+        acc_val = 0
+        for seg_id in segments:
+            if acc_val < target_val_rows:
+                val_segs.add(seg_id)
+                acc_val += int(seg_counts.loc[seg_id])
+        mask_val = g["segment"].isin(val_segs)
+        train_parts.append(g[~mask_val])
+        val_parts.append(g[mask_val])
+    return pd.concat(train_parts, ignore_index=True), pd.concat(val_parts, ignore_index=True)
+
+
 class FastBench2DriveWaypointsBEVDataset(Dataset):
     def __init__(
         self,
-        csv_file: str,
+        csv_or_df,
         base_dir: str,
         map1: np.ndarray,
         map2: np.ndarray,
         augment: bool = False,
         flip_prob: float = 0.5,
+        path_col: str = "image_path",
     ):
-        df = pd.read_csv(csv_file)
-        self.img_paths = [os.path.join(base_dir, p) for p in df["image_path"].tolist()]
+        df = pd.read_csv(csv_or_df) if isinstance(csv_or_df, str) else csv_or_df.reset_index(drop=True)
+        self.img_paths = [os.path.join(base_dir, p) for p in df[path_col].tolist()]
         self.waypoints = df[WP_COLS].to_numpy(dtype=np.float32).reshape(len(df), 10, 2)
         self.steerings = df["steering"].to_numpy(dtype=np.float32)
         self.map1 = map1
@@ -362,6 +385,71 @@ class FastViTWaypoints(nn.Module):
         return wp, steer
 
 
+class ConvNeXtWaypoints(nn.Module):
+    def __init__(
+        self,
+        n_waypoints: int = 10,
+        pretrained_imagenet: bool = True,
+        dropout: float = 0.1,
+        init_arc_step: float = 2.0,
+    ):
+        super().__init__()
+        self.n_waypoints = int(n_waypoints)
+        backbone = None
+        if pretrained_imagenet:
+            try:
+                backbone = models.convnext_tiny(
+                    weights=models.ConvNeXt_Tiny_Weights.IMAGENET1K_V1
+                )
+            except Exception:
+                backbone = models.convnext_tiny(weights=None)
+        else:
+            backbone = models.convnext_tiny(weights=None)
+
+        self.features = backbone.features  # Salida: [B, 768, 8, 8] para entrada 256x256
+        self.spatial_neck = nn.Sequential(
+            nn.Conv2d(768, 64, kernel_size=1, bias=False),
+            nn.BatchNorm2d(64),
+            nn.SiLU(inplace=True),
+            nn.AdaptiveAvgPool2d((4, 6)),
+        )
+        flat_dim = 64 * 4 * 6
+
+        self.shared_mlp = nn.Sequential(
+            nn.Linear(flat_dim, 256),
+            nn.LayerNorm(256),
+            nn.SiLU(inplace=True),
+            nn.Dropout(dropout),
+            nn.Linear(256, 128),
+            nn.SiLU(inplace=True),
+        )
+        self.wp_head = nn.Linear(128, self.n_waypoints * 2)
+        self.steer_head = nn.Linear(128, 1)
+        self._init_heads(init_arc_step)
+
+    def _init_heads(self, init_arc_step: float):
+        nn.init.normal_(self.wp_head.weight, mean=0.0, std=0.01)
+        nn.init.zeros_(self.wp_head.bias)
+        if init_arc_step > 0.0:
+            with torch.no_grad():
+                bias_xy = self.wp_head.bias.view(self.n_waypoints, 2)
+                bias_xy[:, 0] = (
+                    torch.arange(1, self.n_waypoints + 1, dtype=torch.float32)
+                    * float(init_arc_step)
+                )
+        nn.init.normal_(self.steer_head.weight, mean=0.0, std=0.01)
+        nn.init.zeros_(self.steer_head.bias)
+
+    def forward(self, x):
+        x = self.features(x)
+        x = self.spatial_neck(x)
+        x = x.reshape(x.size(0), -1)
+        feat = self.shared_mlp(x)
+        wp = self.wp_head(feat).view(-1, self.n_waypoints, 2)
+        steer = self.steer_head(feat)
+        return wp, steer
+
+
 # ==========================================
 # 4. PÉRDIDA MULTI-HORIZONTE PONDERADA EN METROS
 # ==========================================
@@ -432,10 +520,16 @@ def main():
         "--arch",
         type=str,
         default="resnet18",
-        choices=["resnet18", "fastvit"],
+        choices=["resnet18", "fastvit", "convnext"],
     )
     parser.add_argument("--lanefollow", action="store_true", default=True)
     parser.add_argument("--full-dataset", action="store_true", default=False)
+    parser.add_argument("--local-dataset", action="store_true", default=False)
+    parser.add_argument(
+        "--local-dir",
+        type=str,
+        default="/home/daniel/code/2025-phd-daniel-guerrero/data/dataset_waypoints",
+    )
     parser.add_argument("--epochs", type=int, default=12)
     parser.add_argument("--batch-size", type=int, default=256)
     parser.add_argument("--workers", type=int, default=16)
@@ -453,38 +547,69 @@ def main():
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     torch.backends.cudnn.benchmark = False
 
-    if args.full_dataset:
-        train_csv = os.path.join(args.base_dir, "train_bench2drive_waypoints.csv")
-        val_csv = os.path.join(args.base_dir, "val_bench2drive_waypoints.csv")
-        model_tag = f"modelo_{args.arch}_bench2drive_waypoints_bev"
+    if args.local_dataset:
+        local_csv = os.path.join(args.local_dir, "dataset.csv")
+        print(f"[INFO] Cargando dataset local multi-mapa DAgger desde: {local_csv}")
+        raw_df = pd.read_csv(local_csv)
+        valid_df = raw_df[
+            (raw_df["has_image"] == 1)
+            & (raw_df["wp_arc_valid"] == 1)
+            & (raw_df["speed_kmh"] >= 1.0)
+        ].dropna(subset=WP_COLS).reset_index(drop=True)
+        train_df, val_df = split_by_segment_stratified(valid_df, val_ratio=0.15, seed=42)
+        model_tag = f"modelo_{args.arch}_local_canonical_waypoints_bev"
+
+        # Cámara frontal del dataset local (1920x1080, FOV=110°, x=2.0m, y=0.0m, z=1.6m, pitch=-15.0°)
+        map1, map2 = build_canonical_metric_bev_maps(
+            img_w=1920,
+            img_h=1080,
+            fov_deg=110.0,
+            cam_x=2.0,
+            cam_y=0.0,
+            cam_z=1.6,
+            pitch_deg=-15.0,
+            bev_w=args.bev_size,
+            bev_h=args.bev_size,
+        )
+        train_ds = FastBench2DriveWaypointsBEVDataset(
+            train_df, args.local_dir, map1, map2, augment=True, path_col="front_path"
+        )
+        val_ds = FastBench2DriveWaypointsBEVDataset(
+            val_df, args.local_dir, map1, map2, augment=False, path_col="front_path"
+        )
     else:
-        train_csv = os.path.join(
-            args.base_dir, "train_bench2drive_lanefollow_waypoints.csv"
-        )
-        val_csv = os.path.join(
-            args.base_dir, "val_bench2drive_lanefollow_waypoints.csv"
-        )
-        model_tag = f"modelo_{args.arch}_bench2drive_lanefollow_waypoints_bev"
+        if args.full_dataset:
+            train_csv = os.path.join(args.base_dir, "train_bench2drive_waypoints.csv")
+            val_csv = os.path.join(args.base_dir, "val_bench2drive_waypoints.csv")
+            model_tag = f"modelo_{args.arch}_bench2drive_waypoints_bev"
+        else:
+            train_csv = os.path.join(
+                args.base_dir, "train_bench2drive_lanefollow_waypoints.csv"
+            )
+            val_csv = os.path.join(
+                args.base_dir, "val_bench2drive_lanefollow_waypoints.csv"
+            )
+            model_tag = f"modelo_{args.arch}_bench2drive_lanefollow_waypoints_bev"
 
-    # Precalcular mapas BEV Métricos Canónicos para la cámara de Bench2Drive (1600x900, FOV=70°, x=0.8, z=1.6, pitch=0°)
-    map1, map2 = build_canonical_metric_bev_maps(
-        img_w=1600,
-        img_h=900,
-        fov_deg=70.0,
-        cam_x=0.8,
-        cam_y=0.0,
-        cam_z=1.6,
-        pitch_deg=0.0,
-        bev_w=args.bev_size,
-        bev_h=args.bev_size,
-    )
+        # Precalcular mapas BEV Métricos Canónicos para la cámara de Bench2Drive (1600x900, FOV=70°, x=0.8, z=1.6, pitch=0°)
+        map1, map2 = build_canonical_metric_bev_maps(
+            img_w=1600,
+            img_h=900,
+            fov_deg=70.0,
+            cam_x=0.8,
+            cam_y=0.0,
+            cam_z=1.6,
+            pitch_deg=0.0,
+            bev_w=args.bev_size,
+            bev_h=args.bev_size,
+        )
 
-    train_ds = FastBench2DriveWaypointsBEVDataset(
-        train_csv, args.base_dir, map1, map2, augment=True
-    )
-    val_ds = FastBench2DriveWaypointsBEVDataset(
-        val_csv, args.base_dir, map1, map2, augment=False
-    )
+        train_ds = FastBench2DriveWaypointsBEVDataset(
+            train_csv, args.base_dir, map1, map2, augment=True
+        )
+        val_ds = FastBench2DriveWaypointsBEVDataset(
+            val_csv, args.base_dir, map1, map2, augment=False
+        )
 
     train_loader = DataLoader(
         train_ds,
@@ -510,6 +635,10 @@ def main():
 
     if args.arch == "fastvit":
         model = FastViTWaypoints(n_waypoints=10).to(
+            device, memory_format=torch.channels_last
+        )
+    elif args.arch == "convnext":
+        model = ConvNeXtWaypoints(n_waypoints=10, pretrained_imagenet=True).to(
             device, memory_format=torch.channels_last
         )
     else:
