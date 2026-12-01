@@ -5,29 +5,641 @@ search: false
 
 @charset "utf-8";
 
-@import "minimal-mistakes/skins/{{ site.minimal_mistakes_skin | default: 'default' }}"; // skin
-@import "minimal-mistakes"; // main partials
+/* ==========================================================================
+   Sober Dark Palette & Typography Overrides (before Minimal Mistakes import)
+   ========================================================================== */
+
+/* Surface & text palette (GitHub Dark Dimmed / Slate inspired) */
+$background-color: #11161f;
+$surface-color: #171e2b;
+$surface-elevated: #1c2536;
+$text-color: #d6dde8;
+$heading-color: #f1f5f9;
+$muted-text-color: #94a3b8;
+$primary-color: #60a5fa;
+$info-color: #60a5fa;
+$border-color: #263145;
+$code-background-color: #1a2232;
+$code-background-color-dark: #141b27;
+$form-background-color: #171e2b;
+$footer-background-color: #0d1118;
+$active-color: #1e2c44;
+
+/* Links */
+$link-color: #7ab8ff;
+$link-color-hover: #a8d1ff;
+$link-color-visited: #9bb8e8;
+$masthead-link-color: #cbd5e1;
+$masthead-link-color-hover: #f8fafc;
+$navicon-link-color-hover: #263145;
+
+/* Notices */
+$notice-background-mix: 90%;
+$code-notice-background-mix: 94%;
+
+/* Typography */
+$sans-serif: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+  "Helvetica Neue", Arial, sans-serif;
+$sans-serif-narrow: $sans-serif;
+$monospace: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco,
+  Consolas, monospace;
+$global-font-family: $sans-serif;
+$header-font-family: $sans-serif;
+$caption-font-family: $sans-serif;
+
+/* Balanced desktop type scale (avoids oversized 22px default on x-large) */
+$doc-font-size: 16px;
+$doc-font-size-medium: 16.5px;
+$doc-font-size-large: 17px;
+$doc-font-size-x-large: 17.5px;
+
+/* Layout & grid proportions */
+$max-width: 1320px;
+$right-sidebar-width-narrow: 210px;
+$right-sidebar-width: 245px;
+$border-radius: 6px;
+
+/* Import Minimal Mistakes skin & core partials */
+@import "minimal-mistakes/skins/{{ site.minimal_mistakes_skin | default: 'dark' }}";
+@import "minimal-mistakes";
 
 /* ==========================================================================
-   Custom Wide Layout (Expand content area & eliminate side gutter)
+   Global Refinement & Readability
    ========================================================================== */
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: $background-color;
+  color: $text-color;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+::-moz-selection {
+  color: #f8fafc;
+  background: rgba(96, 165, 250, 0.32);
+}
+
+::selection {
+  color: #f8fafc;
+  background: rgba(96, 165, 250, 0.32);
+}
 
 #main,
 .masthead__inner-wrap,
 .page__footer footer {
-  max-width: 1600px !important;
-}
-
-.page,
-.page__related {
-  @include breakpoint($large) {
-    padding-inline-end: 0 !important;
-    width: calc(100% - #{$right-sidebar-width-narrow}) !important;
-  }
-
   @include breakpoint($x-large) {
-    padding-inline-end: 0 !important;
-    width: calc(100% - #{$right-sidebar-width}) !important;
+    max-width: $max-width;
   }
 }
 
+/* ==========================================================================
+   Masthead & Navigation
+   ========================================================================== */
+
+.masthead {
+  background-color: rgba(17, 22, 31, 0.94);
+  border-bottom: 1px solid $border-color;
+
+  .greedy-nav {
+    background: transparent;
+
+    a {
+      color: $masthead-link-color;
+      font-weight: 500;
+      transition: color 0.18s ease;
+
+      &:hover {
+        color: $masthead-link-color-hover;
+      }
+    }
+
+    .visible-links a::before {
+      background: $primary-color;
+      height: 2px;
+    }
+
+    .hidden-links {
+      background: $surface-color;
+      border: 1px solid $border-color;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+
+      a:hover {
+        background: $surface-elevated;
+        color: $heading-color;
+      }
+    }
+  }
+}
+
+.site-title {
+  color: $heading-color !important;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+/* ==========================================================================
+   Author Sidebar
+   ========================================================================== */
+
+.sidebar {
+  @include breakpoint($large) {
+    opacity: 0.92;
+  }
+
+  .author__avatar img {
+    border: 2px solid $border-color;
+    padding: 3px;
+    background: $surface-color;
+  }
+
+  .author__name {
+    color: $heading-color;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .author__bio {
+    color: $muted-text-color;
+    line-height: 1.6;
+  }
+
+  .author__urls {
+    color: $muted-text-color;
+
+    a:hover {
+      color: $heading-color;
+    }
+  }
+}
+
+/* ==========================================================================
+   Article Header, Typography & Optimal Reading Measure
+   ========================================================================== */
+
+.page__title {
+  color: $heading-color;
+  font-weight: 700;
+  line-height: 1.28;
+  letter-spacing: -0.02em;
+  margin-bottom: 0.45em;
+
+  a {
+    color: $heading-color;
+  }
+}
+
+.page__meta {
+  color: $muted-text-color;
+  font-size: 0.82rem;
+  letter-spacing: 0.01em;
+}
+
+.page__content {
+  font-size: 0.97rem;
+  line-height: 1.74;
+
+  /* Optimal reading measure for prose while tables & figures use full width */
+  > p,
+  > ul,
+  > ol,
+  > blockquote,
+  > h2,
+  > h3,
+  > h4 {
+    max-width: 78ch;
+  }
+
+  h2 {
+    margin-top: 2.2em;
+    margin-bottom: 0.85em;
+    padding-bottom: 0.4em;
+    color: $heading-color;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    border-bottom: 1px solid $border-color;
+  }
+
+  h3 {
+    margin-top: 1.75em;
+    margin-bottom: 0.7em;
+    color: #e2e8f0;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  h4 {
+    margin-top: 1.4em;
+    color: #cbd5e1;
+    font-weight: 600;
+  }
+
+  p {
+    margin: 0 0 1.2em;
+    line-height: 1.74;
+  }
+
+  strong,
+  b {
+    color: #eef2f8;
+    font-weight: 600;
+  }
+
+  em {
+    color: #e2e8f0;
+  }
+
+  a {
+    color: $link-color;
+    text-decoration: underline;
+    text-decoration-color: rgba(122, 184, 255, 0.35);
+    text-underline-offset: 3px;
+    transition: color 0.15s ease, text-decoration-color 0.15s ease;
+
+    &:hover {
+      color: $link-color-hover;
+      text-decoration-color: $link-color-hover;
+    }
+  }
+
+  /* Comfortable spacing for multi-level technical lists */
+  > ul > li,
+  > ol > li {
+    margin-bottom: 1em;
+    line-height: 1.72;
+  }
+
+  li > ol,
+  li > ul {
+    margin-top: 0.55em;
+    margin-bottom: 0.5em;
+  }
+
+  li li {
+    margin-bottom: 0.65em;
+  }
+
+  hr {
+    margin: 2.2em 0;
+    border: 0;
+    border-top: 1px solid $border-color;
+  }
+
+  blockquote {
+    margin: 1.6em 0;
+    padding: 0.85em 1.2em;
+    color: #cbd5e1;
+    background: $surface-color;
+    border-inline-start: 3px solid $primary-color;
+    border-radius: 0 $border-radius $border-radius 0;
+    font-style: normal;
+  }
+
+  /* Subtle inline code pills (distinct without breaking reading flow) */
+  :not(pre) > code {
+    padding: 0.12em 0.4em;
+    font-family: $monospace;
+    font-size: 0.84em;
+    color: #cbd5e1;
+    background: rgba(148, 163, 184, 0.11);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 4px;
+    word-break: break-word;
+
+    &::before,
+    &::after {
+      content: none;
+    }
+  }
+
+  /* Code blocks */
+  div.highlighter-rouge,
+  figure.highlight {
+    background: $code-background-color-dark;
+    border: 1px solid $border-color;
+    border-radius: 8px;
+    margin: 1.5em 0;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
+
+    pre {
+      padding: 1rem 1.15rem;
+      font-size: 0.84rem;
+      line-height: 1.6;
+    }
+  }
+}
+
+/* ==========================================================================
+   Tables (Tabular Numbers, Zebra Rows & Clean Horizontal Scroll)
+   ========================================================================== */
+
+.page__content table {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  margin: 1.6em 0 2em;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: $surface-color;
+  border: 1px solid $border-color;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+
+  thead {
+    background-color: $surface-elevated;
+    border-bottom: 1px solid #334155;
+
+    th {
+      padding: 0.7em 0.85em;
+      color: $heading-color;
+      font-weight: 600;
+      border-bottom: 1px solid #334155;
+      white-space: nowrap;
+    }
+  }
+
+  tbody {
+    tr {
+      transition: background-color 0.14s ease;
+
+      &:nth-child(even) {
+        background-color: rgba(255, 255, 255, 0.018);
+      }
+
+      &:hover {
+        background-color: rgba(96, 165, 250, 0.06);
+      }
+
+      &:last-child td {
+        border-bottom: none;
+      }
+    }
+
+    td {
+      padding: 0.62em 0.85em;
+      color: $text-color;
+      border-bottom: 1px solid rgba(38, 49, 69, 0.8);
+    }
+  }
+
+  code {
+    font-size: 0.9em;
+    padding: 0.08em 0.3em;
+  }
+}
+
+/* ==========================================================================
+   Figures & Editorial Captions
+   ========================================================================== */
+
+.page__content figure {
+  display: block;
+  margin: 2rem 0;
+  padding: 0.9rem;
+  background: $surface-color;
+  border: 1px solid $border-color;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin-bottom: 0.8rem;
+    border-radius: 6px;
+    background: #0d1118;
+  }
+
+  &.half {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+
+    > a,
+    > img {
+      @include breakpoint($small) {
+        width: calc(50% - 0.5em);
+      }
+    }
+  }
+
+  figcaption {
+    width: 100%;
+    margin: 0;
+    padding: 0 0.25rem;
+    color: $muted-text-color;
+    font-family: $caption-font-family;
+    font-size: 0.84rem;
+    line-height: 1.62;
+
+    strong {
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+
+    code {
+      font-size: 0.88em;
+      color: #cbd5e1;
+      background: rgba(148, 163, 184, 0.12);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      padding: 0.06em 0.3em;
+      border-radius: 4px;
+    }
+  }
+}
+
+/* ==========================================================================
+   MathJax 3 Equations
+   ========================================================================== */
+
+mjx-container {
+  color: #e6edf7;
+}
+
+mjx-container[display="true"] {
+  overflow-x: auto;
+  overflow-y: hidden;
+  max-width: 100%;
+  padding: 0.75rem 1rem;
+  margin: 1.25rem 0 !important;
+  background: rgba(23, 30, 43, 0.65);
+  border: 1px solid rgba(38, 49, 69, 0.8);
+  border-radius: 8px;
+}
+
+/* ==========================================================================
+   Sticky Table of Contents (Right Sidebar)
+   ========================================================================== */
+
+.toc {
+  background-color: $surface-color;
+  border: 1px solid $border-color;
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+  overflow: hidden;
+
+  .nav__title {
+    margin: 0;
+    padding: 0.65rem 0.9rem;
+    color: #e2e8f0;
+    background: $surface-elevated;
+    border-bottom: 1px solid $border-color;
+    border-radius: 0;
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+
+    i {
+      margin-inline-end: 0.4em;
+      color: $primary-color;
+    }
+  }
+
+  .active a {
+    background: rgba(96, 165, 250, 0.12);
+    color: $heading-color !important;
+    border-inline-start: 2px solid $primary-color;
+  }
+}
+
+.toc__menu {
+  padding: 0.4rem 0;
+
+  a {
+    padding: 0.34rem 0.9rem;
+    color: $muted-text-color;
+    font-weight: 500;
+    font-size: 0.78rem;
+    line-height: 1.45;
+    border-bottom: none;
+    border-inline-start: 2px solid transparent;
+    transition: color 0.15s ease, background-color 0.15s ease;
+
+    &:hover {
+      color: $heading-color;
+      background: rgba(255, 255, 255, 0.03);
+    }
+  }
+
+  li ul > li a {
+    padding-inline-start: 1.35rem;
+    font-weight: 400;
+    font-size: 0.75rem;
+  }
+}
+
+/* ==========================================================================
+   Notices, Home Archive, Tags & Pagination
+   ========================================================================== */
+
+.notice--info {
+  background-color: $surface-color !important;
+  border: 1px solid $border-color;
+  border-inline-start: 3px solid $primary-color;
+  border-radius: 8px;
+  padding: 1.2rem 1.4rem;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+  font-size: 0.9rem !important;
+  line-height: 1.65;
+
+  h4 {
+    color: $heading-color;
+    font-size: 0.98rem !important;
+    font-weight: 600;
+    margin-bottom: 0.5rem !important;
+  }
+
+  p {
+    color: $text-color;
+  }
+}
+
+.archive__subtitle {
+  color: $muted-text-color;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  border-bottom: 1px solid $border-color;
+}
+
+.list__item {
+  padding: 0.9rem 0;
+  border-bottom: 1px solid rgba(38, 49, 69, 0.65);
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.archive__item-title {
+  margin-top: 0;
+  margin-bottom: 0.35em;
+  font-size: 1.12rem;
+  font-weight: 600;
+  line-height: 1.38;
+  letter-spacing: -0.01em;
+
+  a {
+    color: $heading-color;
+    text-decoration: none;
+    transition: color 0.15s ease;
+
+    &:hover {
+      color: $link-color;
+    }
+  }
+}
+
+.archive__item-excerpt {
+  color: $muted-text-color;
+  font-size: 0.88rem;
+  line-height: 1.62;
+}
+
+.page__taxonomy-item {
+  background: $surface-color;
+  border: 1px solid $border-color;
+  color: #cbd5e1;
+  font-size: 0.76rem;
+  border-radius: 999px;
+  padding: 0.2em 0.7em;
+  transition: border-color 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    border-color: $primary-color;
+    color: $heading-color;
+  }
+}
+
+.pagination--pager {
+  background-color: $surface-color;
+  color: $text-color !important;
+  border: 1px solid $border-color;
+  font-weight: 500;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    background-color: $surface-elevated;
+    border-color: $primary-color;
+    color: $heading-color !important;
+  }
+
+  &.disabled {
+    background-color: transparent;
+    color: #475569 !important;
+    border-color: rgba(38, 49, 69, 0.6);
+  }
+}
+
+.page__footer {
+  border-top: 1px solid $border-color;
+}
