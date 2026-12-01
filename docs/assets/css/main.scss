@@ -178,10 +178,78 @@ body {
 }
 
 /* ==========================================================================
-   Article Header, Typography & Optimal Reading Measure
+   Article Header, Layout Grid, Typography & Optimal Reading Measure
    ========================================================================== */
 
+.page {
+  @include breakpoint($large) {
+    padding-inline-end: 0;
+  }
+
+  @include breakpoint($x-large) {
+    padding-inline-end: 0;
+  }
+}
+
+.page__body {
+  clear: both;
+  width: 100%;
+
+  .page__content {
+    float: none;
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+.page__body--with-toc {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+
+  .sidebar__right {
+    order: -1;
+    position: static;
+    float: none;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    inset-inline-end: auto;
+  }
+
+  @include breakpoint($large) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 220px;
+    gap: 2rem;
+    align-items: start;
+
+    .sidebar__right {
+      order: 0;
+      position: static;
+      float: none;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      inset-inline-end: auto;
+
+      &.sticky {
+        position: -webkit-sticky;
+        position: sticky;
+        top: 1.75rem;
+        float: none;
+        inset-inline-end: auto;
+      }
+    }
+  }
+
+  @include breakpoint($x-large) {
+    grid-template-columns: minmax(0, 1fr) 245px;
+    gap: 2.5rem;
+  }
+}
+
 .page__title {
+  max-width: 820px;
   color: $heading-color;
   font-weight: 700;
   line-height: 1.28;
