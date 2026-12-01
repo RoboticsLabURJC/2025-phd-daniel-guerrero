@@ -54,9 +54,9 @@ $doc-font-size-large: 17px;
 $doc-font-size-x-large: 17.5px;
 
 /* Layout & grid proportions */
-$max-width: 1320px;
-$right-sidebar-width-narrow: 210px;
-$right-sidebar-width: 245px;
+$max-width: 1360px;
+$right-sidebar-width-narrow: 195px;
+$right-sidebar-width: 230px;
 $border-radius: 6px;
 
 /* Import Minimal Mistakes skin & core partials */
@@ -217,10 +217,11 @@ body {
     inset-inline-end: auto;
   }
 
-  @include breakpoint($large) {
+  /* Keep floating sticky TOC on the right from 800px upward (including split-screen & zoomed laptops) */
+  @media (min-width: 50em) {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 220px;
-    gap: 2rem;
+    grid-template-columns: minmax(0, 1fr) 205px;
+    gap: 1.5rem;
     align-items: start;
 
     .sidebar__right {
@@ -231,20 +232,36 @@ body {
       margin: 0;
       padding: 0;
       inset-inline-end: auto;
+      align-self: start;
 
       &.sticky {
         position: -webkit-sticky;
         position: sticky;
-        top: 1.75rem;
+        top: 1.5rem;
         float: none;
         inset-inline-end: auto;
+        z-index: 15;
+
+        .toc .toc__menu {
+          max-height: calc(100vh - 6rem);
+          overflow-y: auto;
+        }
       }
     }
   }
 
+  @include breakpoint($large) {
+    grid-template-columns: minmax(0, 1fr) 215px;
+    gap: 1.75rem;
+
+    .sidebar__right.sticky {
+      top: 1.75rem;
+    }
+  }
+
   @include breakpoint($x-large) {
-    grid-template-columns: minmax(0, 1fr) 245px;
-    gap: 2.5rem;
+    grid-template-columns: minmax(0, 1fr) 240px;
+    gap: 2.25rem;
   }
 }
 
