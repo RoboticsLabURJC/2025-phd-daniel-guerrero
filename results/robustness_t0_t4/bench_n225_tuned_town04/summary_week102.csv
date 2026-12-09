@@ -1,0 +1,7 @@
+test_id,n_total,n_success,success_rate_pct,collisions_mean,lane_inv_broken_mean,lane_inv_none_mean,speed_mean_kmh,dev_mean_m,progress_all_mean
+T0,225,224,99.56,0.0,1.009,0.0,24.35,0.118,99.49
+T1,225,174,77.33,0.023,4.374,0.0,24.31,0.674,81.44
+T2,225,223,99.11,0.0,1.022,0.0,24.36,0.119,99.23
+T3,225,225,100.0,0.0,1.378,0.0,24.5,0.17,99.85
+T4_std,225,0,0.0,,,,,,22.64
+T4_int,225,0,0.0,,,,,,15.44
