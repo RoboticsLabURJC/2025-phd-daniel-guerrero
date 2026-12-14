@@ -1,0 +1,7 @@
+ade_m,best_epoch,block,fde_20m,fps,key,label,lat_10m,lat_6m,latency_ms,params_m,size_mb,val_loss
+0.4717,13,both,0.9223,557.1,resnet18_bench2drive,ResNet-18 (Bench2Drive 50/50),0.1253,0.1011,1.8,11.64,44.5,0.06136
+0.5561,15,dataset,1.1949,556.0,resnet18_local_raw,ResNet-18 (Local DAgger Completo),0.4406,0.2011,1.8,11.64,44.5,0.15642
+0.3916,13,dataset,0.8374,556.1,resnet18_local_filtered,ResNet-18 (Local DAgger Filtrado 50/50),0.3202,0.141,1.8,11.64,44.5,0.07641
+0.6733,12,arch,1.3732,127.6,convnext_bench2drive,ConvNeXt-Tiny (Bench2Drive 50/50),0.1529,0.1053,7.83,28.3,108.0,0.09206
+0.7123,11,arch,1.4475,126.6,fastvit_t8_bench2drive,FastViT-T8 desde cero (Bench2Drive 50/50),0.1963,0.1264,7.9,3.74,14.6,0.10363
+0.4569,11,arch,0.8898,110.2,fastvit_sa12_bench2drive,FastViT-SA12 Preentrenado (Bench2Drive 50/50),0.1285,0.0976,9.07,11.05,42.5,0.05967

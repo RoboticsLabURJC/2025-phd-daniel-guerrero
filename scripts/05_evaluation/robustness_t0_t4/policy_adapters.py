@@ -174,8 +174,12 @@ class CanonicalBEVWaypointsAdapter(BasePolicyAdapter):
             ckpt = ckpt["state_dict"]
 
         if any(k.startswith("cnn.stem.") for k in ckpt.keys()):
-            self.model = FastViTWaypoints(n_waypoints=10).to(self.device)
-            self.arch_name = "FastViTWaypoints"
+            if any("token_mixer.qkv" in k for k in ckpt.keys()):
+                self.model = FastViTWaypoints(model_name="fastvit_sa12", n_waypoints=10).to(self.device)
+                self.arch_name = "FastViTSA12Waypoints"
+            else:
+                self.model = FastViTWaypoints(model_name="fastvit_t8", n_waypoints=10).to(self.device)
+                self.arch_name = "FastViTT8Waypoints"
         elif any(k.startswith("features.0.") for k in ckpt.keys()):
             self.model = ConvNeXtWaypoints(n_waypoints=10).to(self.device)
             self.arch_name = "ConvNeXtWaypoints"

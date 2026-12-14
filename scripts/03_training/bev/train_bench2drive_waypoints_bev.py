@@ -22,9 +22,12 @@ import math
 import os
 import signal
 
+os.environ.setdefault("HSA_OVERRIDE_GFX_VERSION", "10.3.0")
 os.environ.setdefault("MIOPEN_FIND_MODE", "FAST")
 os.environ.setdefault("MIOPEN_USER_DB_PATH", "/tmp/miopen_db")
 os.environ.setdefault("MIOPEN_CUSTOM_CACHE_DIR", "/tmp/miopen_cache")
+os.environ.setdefault("HF_HOME", "/tmp/hf_cache")
+os.environ.setdefault("TORCH_HOME", "/tmp/torch_cache")
 os.makedirs("/tmp/miopen_db", exist_ok=True)
 os.makedirs("/tmp/miopen_cache", exist_ok=True)
 try:
@@ -334,13 +337,16 @@ class FastViTWaypoints(nn.Module):
         self,
         model_name: str = "fastvit_t8",
         n_waypoints: int = 10,
+        pretrained_imagenet: bool = False,
         dropout: float = 0.1,
         init_arc_step: float = 2.0,
     ):
         super().__init__()
         self.n_waypoints = int(n_waypoints)
-        self.cnn = timm.create_model(model_name, pretrained=False, num_classes=0)
-        num_features = int(self.cnn.num_features)  # 768 en fastvit_t8
+        self.cnn = timm.create_model(
+            model_name, pretrained=bool(pretrained_imagenet), num_classes=0
+        )
+        num_features = int(self.cnn.num_features)  # 768 en fastvit_t8, 1024 en fastvit_sa12
 
         self.spatial_neck = nn.Sequential(
             nn.Conv2d(num_features, 64, kernel_size=1, bias=False),
@@ -520,11 +526,12 @@ def main():
         "--arch",
         type=str,
         default="resnet18",
-        choices=["resnet18", "fastvit", "convnext"],
+        choices=["resnet18", "fastvit", "fastvit_sa12", "convnext"],
     )
     parser.add_argument("--lanefollow", action="store_true", default=True)
     parser.add_argument("--full-dataset", action="store_true", default=False)
     parser.add_argument("--local-dataset", action="store_true", default=False)
+    parser.add_argument("--local-filtered", action="store_true", default=False)
     parser.add_argument(
         "--local-dir",
         type=str,
@@ -556,8 +563,33 @@ def main():
             & (raw_df["wp_arc_valid"] == 1)
             & (raw_df["speed_kmh"] >= 1.0)
         ].dropna(subset=WP_COLS).reset_index(drop=True)
-        train_df, val_df = split_by_segment_stratified(valid_df, val_ratio=0.15, seed=42)
-        model_tag = f"modelo_{args.arch}_local_canonical_waypoints_bev"
+        if args.local_filtered:
+            valid_df = valid_df[
+                (valid_df["wpa5_y"].abs() <= 1.8)
+                & (valid_df["wpa3_y"].abs() <= 0.9)
+                & (valid_df["wpa10_y"].abs() <= 4.5)
+            ].reset_index(drop=True)
+            train_df, val_df = split_by_segment_stratified(valid_df, val_ratio=0.15, seed=42)
+            # Balanceo simetrico 50/50 de curvas izquierda/derecha en train (igual que Bench2Drive)
+            rng_bal = np.random.default_rng(42)
+            left_df = train_df[train_df["wpa5_y"] < -0.04]
+            right_df = train_df[train_df["wpa5_y"] > 0.04]
+            straight_df = train_df[train_df["wpa5_y"].abs() <= 0.04]
+            n_side = min(len(left_df), len(right_df))
+            left_bal = left_df.iloc[rng_bal.choice(len(left_df), size=n_side, replace=False)]
+            right_bal = right_df.iloc[rng_bal.choice(len(right_df), size=n_side, replace=False)]
+            train_df = pd.concat([left_bal, straight_df, right_bal], ignore_index=True).sample(
+                frac=1.0, random_state=42
+            ).reset_index(drop=True)
+            print(
+                f"[INFO] Local DAgger Filtrado 50/50: Train={len(train_df):,} "
+                f"(L={n_side:,}, S={len(straight_df):,}, R={n_side:,}, mean_y@10m={train_df['wpa5_y'].mean():+.4f}m) "
+                f"| Val={len(val_df):,}"
+            )
+            model_tag = f"modelo_{args.arch}_local_filtered_waypoints_bev"
+        else:
+            train_df, val_df = split_by_segment_stratified(valid_df, val_ratio=0.15, seed=42)
+            model_tag = f"modelo_{args.arch}_local_canonical_waypoints_bev"
 
         # Cámara frontal del dataset local (1920x1080, FOV=110°, x=2.0m, y=0.0m, z=1.6m, pitch=-15.0°)
         map1, map2 = build_canonical_metric_bev_maps(
@@ -634,7 +666,11 @@ def main():
     )
 
     if args.arch == "fastvit":
-        model = FastViTWaypoints(n_waypoints=10).to(
+        model = FastViTWaypoints(model_name="fastvit_t8", n_waypoints=10, pretrained_imagenet=False).to(
+            device, memory_format=torch.channels_last
+        )
+    elif args.arch == "fastvit_sa12":
+        model = FastViTWaypoints(model_name="fastvit_sa12", n_waypoints=10, pretrained_imagenet=True).to(
             device, memory_format=torch.channels_last
         )
     elif args.arch == "convnext":
